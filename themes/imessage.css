@@ -1,0 +1,334 @@
+/* 아이메시지 느낌 4차본 (2026-12-07)
+   색은 아이폰 캡처에서 뽑음: 파란 말풍선 #4C95F7, 회색 말풍선 #262628, 보내기 #3F8EF7.
+   바꾸는 것: 바탕, 내 말(오른쪽 파란 말풍선 + 꼬리), Claude 글 답(왼쪽 회색 말풍선 + 꼬리),
+             맨 위 줄(제목 숨김), 입력창(진짜 유리: 뒤 가림막을 걷어 대화가 비쳐 보임),
+             아래 버튼들(유리 알약), 보내기(파란 동그라미), 말풍선 튀어 오르는 움직임.
+   아직 안 바꾸는 것: 작업 줄(파일 읽기 등), Thinking 줄.
+
+   2차본에서 고친 것
+   - 내 말: 새 디자인은 이름표가 다른 묶음(yLzcZQ 등)으로 붙어 있어 엉뚱한 칸을 칠했음.
+     말풍선은 [userMessageContainer_ > userMessage_], 색은 줄 전체의 --prompt-fill 로 바꿈.
+   - 꼬리: 내 말 말풍선은 스스로 넘친 부분을 잘라 내서(overflow hidden) 꼬리가 잘림 → 꼬리를 한 겹 바깥 칸에 그림.
+   - 유리: 입력창 뒤에 검은 가림막(::before, ::after)이 깔려 흐리게 할 대상이 없었음 → 가림막을 걷음.
+
+   3차본에서 고친 것 (캡처: 내 말 파랑·유리 좋음, Claude 꼬리 없음, 첨부 칩이 바탕과 구분 안 됨, 시간에 네모 상자)
+   - Claude 꼬리: 바깥에 붙인 꼬리 조각이 실제 화면에서 아예 안 그려짐(원인 못 찾음) → 말풍선 상자를 꼬리 달린 모양으로 오려 냄(mask).
+   - 시간: 말풍선 위 시간 글자 뒤의 네모 바탕 제거.
+   - 첨부 칩: 반투명 흰 유리.
+
+   4차본에서 고친 것 (캡처: 칩 이름·접힌 글 마지막 줄·Show more 글자가 회색이라 안 보임)
+   - 셋 다 흰 글자. 접힌 글을 흐리게 덮던 막은 맨 아래 10px만 남기고, Show more는 반투명 흰 알약. */
+
+body[data-look=new] {
+  --im-me: #4C95F7;
+  --im-send: #3F8EF7;
+  --im-them: #262628;
+  --im-them-ink: #ffffff;
+  --im-bg: #000000;
+  --im-glass-fill: rgba(28, 28, 30, .42);
+  --im-glass-sheen: rgba(255, 255, 255, .08);
+  --im-rim-hi: rgba(255, 255, 255, .55);
+  --im-rim-mid: rgba(255, 255, 255, .07);
+  --im-rim-lo: rgba(255, 255, 255, .20);
+  --im-pill-top: rgba(255, 255, 255, .11);
+  --im-pill-bottom: rgba(255, 255, 255, .04);
+  --im-pill-hi: rgba(255, 255, 255, .28);
+  --im-pill-line: rgba(255, 255, 255, .09);
+  --im-shadow: 0 14px 34px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .35);
+  --app-root-background: var(--im-bg);
+  --app-secondary-background: var(--im-bg);
+}
+body.vscode-light[data-look=new] {
+  --im-me: #1C8AF8;
+  --im-send: #1C8AF8;
+  --im-them: #E9E9EB;
+  --im-them-ink: #000000;
+  --im-bg: #ffffff;
+  --im-glass-fill: rgba(255, 255, 255, .55);
+  --im-glass-sheen: rgba(255, 255, 255, .55);
+  --im-rim-hi: rgba(255, 255, 255, .95);
+  --im-rim-mid: rgba(0, 0, 0, .05);
+  --im-rim-lo: rgba(0, 0, 0, .08);
+  --im-pill-top: rgba(255, 255, 255, .9);
+  --im-pill-bottom: rgba(255, 255, 255, .55);
+  --im-pill-hi: rgba(255, 255, 255, 1);
+  --im-pill-line: rgba(0, 0, 0, .08);
+  --im-shadow: 0 12px 30px rgba(0, 0, 0, .12), 0 1px 4px rgba(0, 0, 0, .08);
+}
+
+/* ---------- 바탕 ---------- */
+body[data-look=new] [class*="messagesContainer_"] {
+  background: var(--im-bg) !important;
+}
+
+/* ---------- 맨 위 줄: 제목 숨김, 바탕과 하나로 ---------- */
+body[data-look=new] [class*="titleGroup_"] {
+  visibility: hidden !important;
+}
+body[data-look=new] [class*="header_"]:has(> [class*="titleGroup_"]) {
+  background: var(--im-bg) !important;
+  border-bottom-color: transparent !important;
+}
+body[data-look=new] [class*="header_"]:has(> [class*="titleGroup_"]) > button {
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, var(--im-pill-top), var(--im-pill-bottom)) !important;
+  box-shadow: inset 0 .5px 0 var(--im-pill-hi), inset 0 0 0 .5px var(--im-pill-line) !important;
+}
+
+/* ---------- 내 말: 오른쪽 파란 말풍선 ---------- */
+/* 줄 전체에 파랑을 알려 줌. 말풍선, 시간, 되돌리기 버튼, '더 보기' 흐림이 이 색을 따라감 */
+body[data-look=new] [class*="message_"][class*="userMessageContainer_"] {
+  --prompt-fill: var(--im-me) !important;
+  --prompt-edge: transparent !important;
+  --quiet-on-fill: rgba(255, 255, 255, .8) !important;
+  --app-ink-strong: #ffffff !important;
+  --blur: 0px !important;
+  --button-fill: transparent !important;
+}
+/* 말풍선을 감싼 칸: 꼬리를 여기에 그림 (말풍선은 넘친 부분을 잘라 내서 꼬리가 잘림) */
+body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"]) {
+  display: block !important;
+  width: 100% !important;
+  position: relative;
+  isolation: isolate;
+  transform-origin: calc(100% - 8px) 100%;
+}
+body[data-look=new] [class*="userMessageContainer_"] > [class*="userMessage_"]:not([data-pinned-line]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 60%), var(--im-me) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 20px !important;
+  display: block !important;
+  width: fit-content !important;
+  max-width: min(78%, 760px) !important;
+  margin-left: auto !important;
+  margin-right: 8px !important;
+  padding: 7px 13px !important;
+}
+/* 되돌리기 버튼을 말풍선 안쪽으로 */
+body[data-look=new] [class*="userMessageContainer_"] > [class*="container_"] {
+  --from-edge: max(16px, var(--stamp-room, 0px) + 16px) !important;
+}
+/* 아직 안 보낸(대기 중) 말은 흐리게 */
+body[data-look=new] [class*="message_"][class*="userMessageContainer_"]:not([data-transcript-message]) [class*="userMessageContainer_"] {
+  opacity: .55;
+}
+/* 시간 표시: 원래 디자인은 내 말 상자 오른쪽 위 안쪽에 시간을 겹쳐 두고, 그 자리만큼 글 폭을 줄임.
+   글 길이만큼만 넓은 말풍선에서는 줄인 폭 때문에 글이 몇 글자씩 잘려 내려감(12/07 캡처 「ㅇㅇ 테스 / 트 한 번 해 / 볼께.」)
+   → 시간은 아이메시지처럼 말풍선 위 가운데 회색 글자로 빼고, 글 폭을 줄이던 값은 0으로 */
+body[data-look=new] [class*="message_"][class*="userMessageContainer_"] {
+  --stamp-room: 0px !important;
+}
+body[data-look=new] [class*="message_"][class*="userMessageContainer_"] > [data-message-stamp] {
+  position: static !important;
+  display: flex !important;
+  justify-content: center !important;
+  height: auto !important;
+  top: auto !important;
+  margin: 2px 0 6px !important;
+  padding: 0 !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="stamp_"] {
+  max-width: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgba(235, 235, 245, .6) !important;
+  font-size: 11px !important;
+  line-height: 16px !important;
+}
+/* 글 폭: '상자 폭 - 버튼 자리'로 줄이던 것을 풀고, 되돌리기 버튼 자리는 첫 줄 끝에만 남김(말풍선 폭 계산에 함께 들어감) */
+body[data-look=new] [class*="userMessageContainer_"] [class*="expandableContainer_"] [class*="content_"] span[dir] {
+  max-width: none !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="expandableContainer_"]:first-child span[dir]::before {
+  display: block !important;
+}
+/* 내 말 속 첨부 칩(이미지 등): 반투명 흰 유리 */
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"] {
+  --pill-bg: rgba(255, 255, 255, .2) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, .15)) !important;
+  border-color: rgba(255, 255, 255, .40) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 4px rgba(0, 30, 80, .20) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"]:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .40), rgba(255, 255, 255, .22)) !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"] [class*="meta_"],
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"] [class*="icon_"] {
+  color: rgba(255, 255, 255, .92) !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"] [class*="thumbIcon_"] {
+  outline-color: rgba(255, 255, 255, .45) !important;
+}
+/* 내 말 속에서 회색으로 빠지던 글자를 모두 흰색으로 (4차본 캡처: 칩 이름·접힌 마지막 줄·Show more가 안 보임) */
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"] [class*="label_"] {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="pill_"] [class*="meta_"] {
+  opacity: 1 !important;
+}
+/* 접힌 긴 글: 50px 높이로 덮던 흐림 막을 맨 아래 10px만 남김 → 보이는 줄은 또렷하고, 잘린 줄만 살짝 가려짐 */
+body[data-look=new] [class*="userMessageContainer_"] [class*="truncationGradient_"] {
+  height: 10px !important;
+  background: linear-gradient(to bottom, transparent, var(--im-me)) !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="buttonContainer_"] {
+  background: none !important;
+  opacity: 1 !important;
+}
+/* Show more / Show less: 5차본의 유리 알약은 디자인을 방해한다는 의견(12/07)으로 빼고, 4차본 모양으로 되돌림. 글자색만 흰색으로 */
+body[data-look=new] [class*="userMessageContainer_"] [class*="expandButton_"],
+body[data-look=new] [class*="userMessageContainer_"] [class*="collapseButton_"] {
+  color: rgba(255, 255, 255, .92) !important;
+}
+body[data-look=new] [class*="userMessageContainer_"] [class*="expandButton_"]:hover,
+body[data-look=new] [class*="userMessageContainer_"] [class*="collapseButton_"]:hover {
+  color: #ffffff !important;
+}
+/* 꼬리 */
+body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"])::before,
+body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"])::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 20px;
+  z-index: -1;
+  pointer-events: none;
+}
+body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"])::before {
+  right: 1px;
+  width: 20px;
+  background: var(--im-me);
+  border-bottom-left-radius: 16px 14px;
+}
+body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"])::after {
+  right: -18px;
+  width: 26px;
+  background: var(--im-bg);
+  border-bottom-left-radius: 10px;
+}
+
+/* ---------- Claude 글 답: 왼쪽 회색 말풍선 (작업 줄은 건드리지 않음) ---------- */
+body[data-look=new] [data-assistant-message]:has(> [class*="root_5tKhew"]) {
+  padding-left: 0 !important;
+}
+body[data-look=new] [data-assistant-message]:has(> [class*="root_5tKhew"])::before,
+body[data-look=new] [data-assistant-message]:has(> [class*="root_5tKhew"])::after {
+  display: none !important;
+}
+/* 꼬리는 바깥에 따로 붙이지 않고, 말풍선 상자를 꼬리 달린 모양으로 오려 냄.
+   상자 왼쪽 8px이 꼬리 자리. 모양 = 가운데 띠 2개 + 둥근 모서리 3개 + 왼쪽 아래 꼬리 그림 */
+body[data-look=new] [data-assistant-message] > [class*="root_5tKhew"] {
+  --im-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' viewBox='0 0 28 20'%3E%3Cpath d='M28 0H8v7c0 6.2-3 10.6-7.5 13 4.9.4 9.2-.8 12.7-3.4 2.6 2.2 6.1 3.4 10.3 3.4H28z'/%3E%3C/svg%3E");
+  --im-corner: radial-gradient(circle at 20px 20px, #000 19.5px, transparent 20px);
+  --im-bubble-shape:
+    linear-gradient(#000 0 0) 28px 0 / calc(100% - 48px) 100% no-repeat,
+    linear-gradient(#000 0 0) 8px 20px / calc(100% - 8px) calc(100% - 40px) no-repeat,
+    var(--im-corner) 8px 0 / 40px 40px no-repeat,
+    var(--im-corner) 100% 0 / 40px 40px no-repeat,
+    var(--im-corner) 100% 100% / 40px 40px no-repeat,
+    var(--im-tail) 0 100% / 28px 20px no-repeat;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 40%), var(--im-them);
+  color: var(--im-them-ink);
+  --lead: var(--im-them-ink);
+  border-radius: 0;
+  padding: 9px 15px 9px 23px;
+  margin-left: 0;
+  width: fit-content;
+  max-width: min(80%, 828px);
+  min-height: 40px;
+  box-sizing: border-box;
+  position: relative;
+  transform-origin: 8px 100%;
+  -webkit-mask: var(--im-bubble-shape);
+  mask: var(--im-bubble-shape);
+}
+
+/* Claude 말풍선이 연달아 오면 마지막 것에만 꼬리 (아이메시지처럼) */
+body[data-look=new] [data-assistant-message]:has(+ [data-assistant-message] > [class*="root_5tKhew"]) > [class*="root_5tKhew"] {
+  -webkit-mask: none;
+  mask: none;
+  border-radius: 20px;
+  margin-left: 8px;
+  padding-left: 15px;
+}
+
+/* ---------- 입력창: 진짜 유리 ---------- */
+/* 입력창 뒤 검은 가림막 2장을 걷음 → 대화 글이 입력창 밑으로 지나가며 흐리게 비침 */
+body[data-look=new] [class*="chatContainer_"] > [class*="inputContainer_"]::before,
+body[data-look=new] [class*="chatContainer_"] > [class*="inputContainer_"]::after {
+  display: none !important;
+}
+body[data-look=new] [class*="chatContainer_"] > [class*="inputContainer_"] fieldset[class*="inputContainer_"] {
+  border: 1px solid transparent !important;
+  border-radius: 22px !important;
+  background: linear-gradient(180deg, var(--im-glass-sheen), rgba(255, 255, 255, 0) 55%), var(--im-glass-fill) !important;
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), var(--im-shadow) !important;
+}
+body[data-look=new] [class*="chatContainer_"] > [class*="inputContainer_"] fieldset[class*="inputContainer_"]:focus-within {
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 0 0 3px color-mix(in srgb, var(--im-send) 22%, transparent), var(--im-shadow) !important;
+}
+/* 빛을 받는 테두리: 위쪽이 밝고 옆은 옅은 선 */
+body[data-look=new] [class*="chatContainer_"] > [class*="inputContainer_"] fieldset[class*="inputContainer_"]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(170deg, var(--im-rim-hi), var(--im-rim-mid) 28%, var(--im-rim-mid) 72%, var(--im-rim-lo));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 아래 버튼들(＋, /, Agents, 모델, Auto): 유리 알약 */
+body[data-look=new] [class*="footerButton_"],
+body[data-look=new] [class*="modelPill_"] {
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, var(--im-pill-top), var(--im-pill-bottom)) !important;
+  box-shadow: inset 0 .5px 0 var(--im-pill-hi), inset 0 0 0 .5px var(--im-pill-line) !important;
+}
+
+/* 보내기: 파란 동그라미 + 흰 화살표 (2차본 그대로) */
+body[data-look=new] [class*="sendButton_"] {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 50% !important;
+  background: var(--im-send) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25) !important;
+  border: none !important;
+}
+body[data-look=new] [class*="sendButton_"] [class*="sendIcon_"],
+body[data-look=new] [class*="sendButton_"] [class*="stopIcon_"] {
+  color: #ffffff !important;
+}
+body[data-look=new] [class*="sendButton_"]:disabled {
+  background: linear-gradient(180deg, var(--im-pill-top), var(--im-pill-bottom)) !important;
+  box-shadow: inset 0 .5px 0 var(--im-pill-hi), inset 0 0 0 .5px var(--im-pill-line) !important;
+}
+body[data-look=new] [class*="sendButton_"]:disabled [class*="sendIcon_"] {
+  color: rgba(255, 255, 255, .4) !important;
+}
+
+/* ---------- 말풍선이 톡 튀어 오르는 움직임 (움직임 줄이기 설정을 켠 사람에겐 끔) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"]),
+  body[data-look=new] [data-assistant-message] > [class*="root_5tKhew"] {
+    animation: snailImPop .45s cubic-bezier(.2, .9, .3, 1.25) both;
+  }
+}
+@keyframes snailImPop {
+  0% { opacity: 0; transform: translateY(14px) scale(.6); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}

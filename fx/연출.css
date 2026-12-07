@@ -1,0 +1,179 @@
+/* ==== 일하는 중 연출 (fx/연출.js 짝) ====
+   html[data-snail-fx]  연출이 켜져 있음(쉬는 중 포함) → 바탕을 투명하게 해 뒤 연출 판이 보이게
+   html[data-snail-run] 지금 움직이는 중 → Claude 말풍선 유리, 불빛 반사
+   html[data-snail-scene] 지금 고른 연출 이름 */
+
+#snail-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .35s;
+}
+#snail-fx.on { opacity: 1; }
+#snail-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* 연출 판이 보이도록 위를 덮던 검은 바탕을 걷어 냄. 맨 바닥(html)만 검정 */
+html[data-snail-fx] { background: #000 !important; }
+html[data-snail-fx] body,
+html[data-snail-fx] #root,
+html[data-snail-fx] [data-snail-clear],
+html[data-snail-fx] body[data-look=new] [class*="chatContainer_"],
+html[data-snail-fx] body[data-look=new] [class*="messagesContainer_"],
+html[data-snail-fx] body[data-look=new] [class*="header_"]:has(> [class*="titleGroup_"]) {
+  background: transparent !important;
+}
+html[data-snail-fx] body[data-look=new] [class*="chatContainer_"] > [class*="stickyMode_"] > [class*="topSpacer_"] {
+  background: transparent !important;
+}
+html[data-snail-fx] body[data-look=new] [class*="messageGradient_"] { opacity: 0 !important; }
+/* 작은 부품의 검은 덮개(바탕색으로 뒤 선을 가리던 것)가 연출 위에서 검은 네모로 보임(12/07 캡처: Claude 답 아래 시간, Idle 줄 앞 표시) */
+html[data-snail-fx] body[data-look=new] [data-reply-stamp] [class*="stamp_"] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-snail-fx] body[data-look=new] [class*="row_8VZVqQ"]::before,
+html[data-snail-fx] body[data-look=new] [class*="metaMessage_"]::before,
+html[data-snail-fx] body[data-look=new] [class*="interruptedMessage_"]::before,
+html[data-snail-fx] body[data-look=new] [class*="slashCommandResultMessage_"]::before {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 내 말 꼬리: 검은 동그라미로 오려 내던 방식은 연출 위에서 검은 얼룩이 됨 → 꼬리 그림 하나로 */
+html[data-snail-fx] body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"])::before {
+  right: 0;
+  width: 28px;
+  height: 20px;
+  border-radius: 0;
+  background: var(--im-me);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' viewBox='0 0 28 20'%3E%3Cpath d='M0 0H20v7c0 6.2 3 10.6 7.5 13-4.9.4-9.2-.8-12.7-3.4-2.6 2.2-6.1 3.4-10.3 3.4H0z'/%3E%3C/svg%3E") no-repeat 0 0 / 28px 20px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' viewBox='0 0 28 20'%3E%3Cpath d='M0 0H20v7c0 6.2 3 10.6 7.5 13-4.9.4-9.2-.8-12.7-3.4-2.6 2.2-6.1 3.4-10.3 3.4H0z'/%3E%3C/svg%3E") no-repeat 0 0 / 28px 20px;
+}
+html[data-snail-fx] body[data-look=new] [class*="userMessageContainer_"]:not([class*="message_"]):has(> [class*="userMessage_"])::after {
+  display: none !important;
+}
+
+/* 움직이는 동안: Claude 말풍선을 반투명 유리로, 연출 불빛이 안쪽 테두리에 비침 */
+html[data-snail-run] body[data-look=new] [data-assistant-message] > [class*="root_5tKhew"] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 40%), rgba(44, 44, 46, .8) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 0 0 .5px rgb(var(--snail-lit, 0 0 0) / calc(var(--snail-la, 0) * .9)),
+              inset 0 -14px 28px -16px rgb(var(--snail-lit, 0 0 0) / var(--snail-la, 0)) !important;
+}
+html[data-snail-run] body[data-look=new] [class*="userMessageContainer_"] > [class*="userMessage_"]:not([data-pinned-line]) {
+  box-shadow: 0 0 0 .5px rgb(var(--snail-lit, 0 0 0) / calc(var(--snail-la, 0) * .7)),
+              0 6px 24px -8px rgb(var(--snail-lit, 0 0 0) / var(--snail-la, 0)) !important;
+}
+/* 타자 불꽃: 불똥 떨어진 만큼 입력창 테두리가 달아오름 */
+html[data-snail-run][data-snail-scene=type] body[data-look=new] [class*="chatContainer_"] > [class*="inputContainer_"] fieldset[class*="inputContainer_"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10),
+              0 0 0 .5px rgba(255, 150, 60, calc(var(--snail-heat, 0) * .9)),
+              0 -3px 20px -4px rgba(255, 110, 30, calc(var(--snail-heat, 0) * .85)),
+              var(--im-shadow) !important;
+}
+
+/* 왼쪽 위 버튼, 일한 시간, 고르는 목록 */
+#snail-fx-btn {
+  position: fixed;
+  top: 7px;
+  left: 8px;
+  z-index: 2147483000;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--snail-acc, rgba(255, 255, 255, .75));
+  background: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .42), inset 0 0 0 .5px rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
+  transition: box-shadow .3s;
+}
+#snail-fx-btn:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .08)); }
+#snail-fx-btn:focus-visible { outline: 2px solid #4C95F7; outline-offset: 2px; }
+html[data-snail-run] #snail-fx-btn {
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .42), inset 0 0 0 .5px rgba(255, 255, 255, .14), 0 0 16px -2px var(--snail-acc, transparent);
+}
+#snail-fx-btn svg { width: 16px; height: 16px; }
+
+#snail-fx-clock {
+  position: fixed;
+  top: 9px;
+  left: 44px;
+  z-index: 2147483000;
+  height: 26px;
+  padding: 0 11px 0 9px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 12px/1 var(--vscode-chat-font-family, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .9);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .42), inset 0 0 0 .5px rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
+}
+#snail-fx-clock[hidden] { display: none; }
+#snail-fx-clock::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--snail-acc, #fff);
+  animation: snailFxBlink 1.2s infinite;
+}
+@keyframes snailFxBlink { 50% { opacity: .35; } }
+
+#snail-fx-menu {
+  position: fixed;
+  top: 44px;
+  left: 8px;
+  z-index: 2147483001;
+  min-width: 184px;
+  padding: 6px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font: 13px/1.2 var(--vscode-chat-font-family, system-ui), sans-serif;
+  color: #fff;
+  background: rgba(28, 28, 30, .94);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .35), inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 18px 40px rgba(0, 0, 0, .5);
+  transform-origin: 16px 0;
+  animation: snailFxMenu .18s ease-out;
+}
+#snail-fx-menu[hidden] { display: none; }
+@keyframes snailFxMenu { from { opacity: 0; transform: scale(.92) translateY(-4px); } }
+.snail-fx-head { padding: 6px 10px 5px; font-size: 11.5px; color: rgba(255, 255, 255, .55); }
+.snail-fx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.snail-fx-item:hover, .snail-fx-item:focus-visible { background: rgba(255, 255, 255, .1); outline: none; }
+.snail-fx-item svg { width: 17px; height: 17px; flex: none; }
+.snail-fx-item .n { flex: 1; }
+.snail-fx-item .ck { color: #4C95F7; opacity: 0; font-weight: 700; }
+.snail-fx-item[aria-checked=true] .ck { opacity: 1; }
+.snail-fx-sep { height: .5px; margin: 4px 6px; background: rgba(255, 255, 255, .14); }
