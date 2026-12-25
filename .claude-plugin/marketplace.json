@@ -1,0 +1,8 @@
+{
+  "name": "claude-tools",
+  "owner": { "name": "snail854" },
+  "description": "VS Code에서 쓰는 Claude Code 생산성 도구 모음",
+  "plugins": [
+    { "name": "show-image", "source": "./show-image", "description": "채팅에 그림과 영상을 띄우고, 누르면 크게 보기" }
+  ]
+}

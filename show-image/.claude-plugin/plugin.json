@@ -1,0 +1,1 @@
+{ "name": "show-image", "version": "1.0.0", "description": "채팅에 그림과 영상을 띄우고, 누르면 슬랙처럼 크게 봅니다", "types": "./types/index.d.ts" }
