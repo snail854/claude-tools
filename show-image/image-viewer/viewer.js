@@ -5,14 +5,19 @@
   window.__snailViewer = true
   const TAG = /\s*\[\[snail-full:([0-9a-f]+):([\w-]+)\]\]$/
   const FILM = /\.(mp4|mov|m4v|webm|mkv|avi)$/i
+  // 옆 창에서는 확장(host.js)이 볼 것을 적어 준다
+  const pane = document.body?.dataset.snailPane && JSON.parse(document.body.dataset.snailPane)
   const own = document.querySelector('link[href*="/webview/index.js"],script[src*="/webview/index.js"]')
-  if (!own) return
-  const base = new URL('../resources/snail-full/', own.href || own.src).href.split('?')[0]
+  if (!own && !pane) return
+  const base = pane ? pane.base : new URL('../resources/snail-full/', own.href || own.src).href.split('?')[0]
   const info = img => { const m = TAG.exec(img.alt || ''); return m && { hash: m[1], group: m[2], name: img.alt.replace(TAG, ''), low: img.src, film: FILM.test(img.alt.replace(TAG, '')) } }
   let close
 
   const css = `
   .snv{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.62);display:flex;padding:28px 22px;box-sizing:border-box;font:13px var(--vscode-chat-font-family,sans-serif);color:#eee}
+  .snv.pane{padding:0;background:#1a1d21}
+  .snv.pane .snv-box{border:0;border-radius:0;box-shadow:none}
+  .snv .snv-side{font-size:12px;height:28px;border:1px solid rgba(255,255,255,.22);white-space:nowrap}
   .snv *{box-sizing:border-box}
   .snv-box{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#1a1d21;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 60px rgba(0,0,0,.6);outline:none}
   .snv-bar{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;flex:none;min-height:44px}
@@ -34,7 +39,7 @@
   function open(list, at) {
     close?.()
     const before = document.activeElement
-    const root = el('div', 'snv'), style = el('style', '', { textContent: css })
+    const root = el('div', pane ? 'snv pane' : 'snv'), style = el('style', '', { textContent: css })
     const box = el('div', 'snv-box', { tabIndex: -1 })
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true')
     const top = el('div', 'snv-bar'), name = el('div', 'snv-name'), x = el('button', '', { textContent: '✕', title: '닫기 (Esc)' })
@@ -42,7 +47,8 @@
     const foot = el('div', 'snv-bar'), fitB = el('button', '', { textContent: '⟲', title: '화면에 맞추기' })
     const minus = el('button', '', { textContent: '−', title: '작게' }), plus = el('button', '', { textContent: '+', title: '크게' })
     const bar = el('input', '', { type: 'range', min: 0, max: 100, step: 1, title: '확대' }), pct = el('span')
-    top.append(name, x); foot.append(fitB, minus, bar, plus, pct); box.append(top, stage, foot); root.append(style, box)
+    const side = el('button', 'snv-side', { textContent: '옆 창에 띄우기', onclick: () => { if (beside(list, at)) close() } })
+    top.append(name, ...(pane ? [] : window.__snailApi ? [side, x] : [x])); foot.append(fitB, minus, bar, plus, pct); box.append(top, stage, foot); root.append(style, box)
     let img, film, zoom = 1, cx = 0, cy = 0, nw = 0, nh = 0, turn = 0
 
     const size = () => ({ w: stage.clientWidth, h: stage.clientHeight })
@@ -84,7 +90,7 @@
       img = el('img', '', { alt: it.name, draggable: false }); img.style.width = '0'
       stage.append(img, msg)
       // 원본이 없으면(예전에 띄운 그림) 줄인 사진, 그것도 없으면 지금 화면에 보이는 그림
-      const from = [base + it.hash + '.png', base + it.hash + '.svg', it.low]
+      const from = [base + it.hash + '.png', base + it.hash + '.svg', it.low].filter(Boolean)
       const next = () => { const s = from.shift(); if (s) img.src = s; else msg.textContent = '그림을 못 불러왔어요' }
       img.onload = () => { if (mine !== turn) return; msg.textContent = ''; nw = img.naturalWidth; nh = img.naturalHeight; paint() }
       img.onerror = () => { if (mine === turn) next() }
@@ -122,7 +128,7 @@
     root.addEventListener('click', e => { if (out && e.target === root) close() })
 
     const keys = e => {
-      const f = { Escape: () => close(), ArrowLeft: () => list.length > 1 && show(at - 1), ArrowRight: () => list.length > 1 && show(at + 1), '+': () => zoomTo(zoom * 1.4), '=': () => zoomTo(zoom * 1.4), '-': () => zoomTo(zoom / 1.4), 0: () => zoomTo(1), ' ': film && e.target.tagName !== 'BUTTON' && (() => film.paused ? film.play() : film.pause()) }[e.key]
+      const f = { Escape: () => pane || close(), ArrowLeft: () => list.length > 1 && show(at - 1), ArrowRight: () => list.length > 1 && show(at + 1), '+': () => zoomTo(zoom * 1.4), '=': () => zoomTo(zoom * 1.4), '-': () => zoomTo(zoom / 1.4), 0: () => zoomTo(1), ' ': film && e.target.tagName !== 'BUTTON' && (() => film.paused ? film.play() : film.pause()) }[e.key]
       if (e.key === 'Tab') {
         const all = [...box.querySelectorAll('button,input,video')].filter(n => getComputedStyle(n).visibility !== 'hidden'), i = all.indexOf(document.activeElement)
         all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus()
@@ -168,25 +174,81 @@
     const watch = new ResizeObserver(paint)
     close = () => { close = undefined; turn++; stop(); watch.disconnect(); clearTimeout(hide); window.removeEventListener('keydown', keys, true); window.removeEventListener('copy', onCopy, true); root.remove(); before?.focus?.({ preventScroll: true }) }
     window.addEventListener('keydown', keys, true); window.addEventListener('copy', onCopy, true)
-    document.body.append(root); watch.observe(stage); box.focus(); show(at)
+    document.body.append(root); watch.observe(stage); show(at)
+    // 옆 창은 누르기 전까지 커서를 가져가지 않는다. 채팅을 치던 중일 수 있다
+    if (!pane) box.focus()
   }
 
-  window.addEventListener('click', e => {
-    if (e.button || close || !e.isTrusted) return
-    // 그림 위에는 빈 글자 링크가 덮여 있다. Claude 창은 그 링크를 <button title="file:///...">으로 그린다.
+  const beside = (list, at) => {
+    if (!window.__snailApi) return false
+    window.__snailApi.postMessage({ type: 'snail_side', at, list: list.map(({ hash, name, film }) => ({ hash, name, film })) })
+    return true
+  }
+  const together = img => {
+    const imgs = [...document.querySelectorAll('img[alt*="[[snail-full:"]')].filter(n => info(n)?.group === info(img).group)
+    return [imgs.map(info), Math.max(0, imgs.indexOf(img))]
+  }
+
+  if (pane) { document.documentElement.style.height = '100%'; open(pane.list, pane.at); return }
+
+  // 그림 위에는 빈 글자 링크가 덮여 있다. Claude 창은 그 링크를 <button title="file:///...">으로 그린다.
+  // 말풍선이 뜨면 title이 옮겨질 수 있어서, 덮인 글자가 빈 글자뿐인지로 알아본다
+  const under = e => {
     const at = e.target
-    const cover = at.closest?.('a,button')
-    // 말풍선이 뜨면 title이 옮겨질 수 있어서, 덮인 글자가 빈 글자뿐인지로 알아본다
-    const blank = /^[\s\u200b]*\u200b[\s\u200b]*$/.test(cover?.textContent || '')
+    const blank = /^[\s\u200b]*\u200b[\s\u200b]*$/.test(at.closest?.('a,button')?.textContent || '')
     if (!TAG.test(at.alt || '') && !blank) return
-    const img = [...document.querySelectorAll('img[alt*="[[snail-full:"]')].find(n => {
+    return [...document.querySelectorAll('img[alt*="[[snail-full:"]')].find(n => {
       const r = n.getBoundingClientRect()
       return TAG.test(n.alt) && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
     })
+  }
+
+  // 마우스를 올리면 그림 오른쪽 위에 「옆 창에 띄우기」
+  const tip = el('button', '', { type: 'button', textContent: '옆 창에 띄우기' })
+  tip.dataset.snailSide = ''
+  tip.style.cssText = 'position:fixed;z-index:2147482999;display:none;height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.25);border-radius:7px;background:rgba(20,22,25,.92);color:#fff;font:12px var(--vscode-chat-font-family,sans-serif);cursor:pointer;white-space:nowrap'
+  let over
+  const hide = () => { over = undefined; tip.style.display = 'none' }
+  let mx = -1, my = -1
+  const place = () => {
+    const r = over.getBoundingClientRect()
+    tip.style.left = Math.max(r.left + 4, Math.min(r.right, innerWidth) - tip.offsetWidth - 8) + 'px'
+    // 그림 위쪽이 화면 밖이면 마우스 가까이에
+    tip.style.top = (r.top > 50 ? r.top + 8 : Math.max(58, my - 44)) + 'px'
+  }
+  const look = (at, buttons) => {
+    const img = window.__snailApi && !close && !buttons && at && under({ target: at, clientX: mx, clientY: my })
+    if (!img) { if (over) hide(); return }
+    if (img === over) return
+    over = img
+    if (!tip.isConnected) document.body.append(tip)
+    tip.style.display = ''
+    place()
+  }
+  window.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; if (e.target !== tip) look(e.target, e.buttons) }, true)
+  // Claude가 답을 쓰는 동안에는 글이 계속 밀린다. 마우스가 아직 그림 위면 단추를 따라 옮긴다.
+  // 단추를 누르려는 참이면 그 자리에 둔다
+  window.addEventListener('scroll', () => {
+    if (mx < 0 || close) return
+    const at = document.elementFromPoint(mx, my)
+    if (at === tip && over?.isConnected) return
+    look(at)
+    if (over) place()
+  }, true)
+  document.documentElement.addEventListener('pointerleave', () => { mx = -1; hide() })
+  // 누르기 전에 커서가 채팅 칸에서 빠지지 않게
+  tip.addEventListener('mousedown', e => e.preventDefault())
+  tip.addEventListener('click', e => {
+    e.stopPropagation()
+    if (over?.isConnected) beside(...together(over))
+    hide()
+  })
+
+  window.addEventListener('click', e => {
+    if (e.button || close || !e.isTrusted) return
+    const img = under(e)
     if (!img) return
-    e.preventDefault(); e.stopImmediatePropagation()
-    const me = info(img)
-    const imgs = [...document.querySelectorAll('img[alt*="[[snail-full:"]')].filter(n => info(n)?.group === me.group)
-    open(imgs.map(info), Math.max(0, imgs.indexOf(img)))
+    e.preventDefault(); e.stopImmediatePropagation(); hide()
+    open(...together(img))
   }, true)
 } catch (e) { console.error('snail-viewer', e) } })()

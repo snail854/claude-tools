@@ -149,7 +149,7 @@ try:
         # 자동으로 다시 넣기가 실패하면 조용히 풀리므로, Claude가 보고 사용자에게 알리게 한다.
         for d in viewer.versions():
             if not all(viewer.state(d)):
-                print(f"알림: 그림 크게 보기나 영상 재생이 빠져 있음({os.path.basename(d)}). 사용자에게 알리고 image-viewer/install.py 확인")
+                print(f"알림: 그림 크게 보기, 영상 재생, 옆 창 중 빠진 것이 있음({os.path.basename(d)}). 사용자에게 알리고 image-viewer/install.py 확인")
 except Exception as e:
     print(f"크게 보기 준비 실패: {e}", file=sys.stderr)
 sys.exit(bad)

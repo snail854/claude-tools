@@ -5,6 +5,7 @@ VS Code Claude 채팅창에 그림과 영상을 바로 띄웁니다. 누르면 �
 | 하고 싶은 것 | 방법 |
 |---|---|
 | 크게 보기 | 그림이나 영상을 누르기 |
+| 보면서 채팅 치기 | 마우스를 올리면 뜨는 「옆 창에 띄우기」 누르기 |
 | 확대·축소 | 휠 돌리기 |
 | 옮겨 보기 | 확대한 뒤 끌기 |
 | 다음 그림 | ←→ 또는 양옆 화살표 |
@@ -37,7 +38,7 @@ claude plugin install show-image --marketplace snail854/claude-tools
 
 ## 알아 둘 것
 
-- Anthropic이 만든 것이 아닙니다. **설치하면 컴퓨터에 깔린 Claude Code 확장 파일 두 개를 고칩니다.** `webview/index.js` 끝에 크게 보기 프로그램을 붙이고, `extension.js`의 허용 목록에 확장 폴더 안의 영상 재생을 더합니다. 약관에 비춰 괜찮은지는 각자 판단해서 쓰세요.
+- Anthropic이 만든 것이 아닙니다. **설치하면 컴퓨터에 깔린 Claude Code 확장 파일 두 개를 고칩니다.** `webview/index.js` 앞뒤에 크게 보기 프로그램을 붙입니다. `extension.js`에는 확장 폴더 안의 영상 재생 허용과 옆 창을 여는 프로그램을 더합니다. 약관에 비춰 괜찮은지는 각자 판단해서 쓰세요.
 - 확장이 업데이트되면 기능이 빠집니다. 다음에 새 대화를 열 때 저절로 다시 넣고, 창을 새로 고치라고 알려 줍니다.
 - 띄운 그림과 영상의 사본이 `~/.cache/claude-show-image`에 쌓입니다. 필요 없으면 지워도 됩니다.
 - 띄운 파일은 그 컴퓨터 안에만 있습니다. 밖으로 보내지 않습니다.
@@ -49,6 +50,8 @@ claude plugin install show-image --marketplace snail854/claude-tools
 claude plugin marketplace update claude-tools
 claude plugin update show-image@claude-tools
 ```
+
+그다음 새 대화를 열고 `Developer: Reload Window`를 실행합니다.
 
 ## 지우기
 
