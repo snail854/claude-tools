@@ -23,10 +23,10 @@ python3 -m pip install --user pillow
 터미널에서 아래 한 줄을 실행합니다. VS Code를 SSH나 WSL로 원격 접속해서 쓰면 원격 쪽 터미널에서 실행합니다.
 
 ```bash
-claude plugin install show-image --marketplace snail854/claude-imessage-theme
+claude plugin install show-image --marketplace snail854/claude-tools
 ```
 
-터미널에 `claude` 명령이 없으면 VS Code Claude 채팅창에서 `/plugin`을 열어 `snail854/claude-imessage-theme`을 마켓플레이스로 더하고 show-image를 설치합니다.
+터미널에 `claude` 명령이 없으면 VS Code Claude 채팅창에서 `/plugin`을 열어 `snail854/claude-tools`을 마켓플레이스로 더하고 show-image를 설치합니다.
 
 그다음 VS Code에서:
 
